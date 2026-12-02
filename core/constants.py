@@ -173,9 +173,19 @@ class Constants:
     
 
     #file_service.py    
+    OBJ_KEY = "object_key"
     FILE_NOT_FOUND = "File not found."
     NO_FILES = "No files found for this user"
     FILE_DEL_SUC = "File Deleted Successfully."
+
+    #file_s3_upload_service.py
+    S3 = "s3"
+    KEY = "Key"
+    INLINE = "inline"
+    BUCKET = "Bucket"
+    CON_TYPE = "ContentType"
+    GET_OBJ = "get_object"
+    CNTNT_DISP = "ResponseContentDisposition"
 
     #retrieval_service.py
     QUERY_VALIDATION = "query must not be empty."

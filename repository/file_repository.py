@@ -31,14 +31,15 @@ class FileRepository:
         except Exception as exc:
             self._handle_database_error(operation, exc)
 
-    def create_file(self, user_id, thread_id, file_name, content_type, file_size):
+    def create_file(self, user_id, thread_id, file_id, file_name, content_type, file_size, object_key):
         file = {
-            constants.FILE_ID: str(uuid4()),
+            constants.FILE_ID: file_id,
             constants.USER_ID: user_id,
             constants.THREAD_ID: thread_id,
             constants.FILE_NAME: file_name,
             constants.CONTENT_TYPE: content_type,
             constants.SIZE: file_size,
+            constants.OBJ_KEY: object_key,
             constants.FILE_STATUS: constants.UPLOADED,
             constants.CREATED_AT: datetime.now(timezone.utc),
             constants.UPDATED_AT: datetime.now(timezone.utc),
