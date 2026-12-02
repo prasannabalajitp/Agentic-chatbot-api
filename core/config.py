@@ -20,6 +20,9 @@ class Settings:
     GEO_URL=os.getenv("GEO_URL")
     WEATHER_URL=os.getenv("WEATHER_URL")
 
+    AWS_REGION=os.getenv("AWS_REGION")
+    S3_BUCKET_NAME=os.getenv("S3_BUCKET_NAME")
+
     JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY")
     JWT_ALGORITHM: str = os.getenv("JWT_ALGORITHM")
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("JWT_ACCESS_TOKEN_EXPIRE_MINUTES"))
