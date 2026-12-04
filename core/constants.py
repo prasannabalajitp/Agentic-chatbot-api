@@ -172,11 +172,18 @@ class Constants:
     ROLE_UPDATE_ERR = "You cannot change your own role."
     
 
-    #file_service.py    
+    #file_service.py   
+    FAILED = "FAILED" 
+    INDEXED = "INDEXED"
+    DELETING = "DELETING"
+    UPLOADED = "UPLOADED"
     OBJ_KEY = "object_key"
+    PROCESSING = "PROCESSING"
     FILE_NOT_FOUND = "File not found."
+    DELETION_FAILED = "DELETION_FAILED"
     NO_FILES = "No files found for this user"
     FILE_DEL_SUC = "File Deleted Successfully."
+
 
     #file_s3_upload_service.py
     S3 = "s3"
@@ -474,5 +481,6 @@ class Constants:
     RATE_LIMIT = "rate_limit"
     SERVICE_ERROR = "service_error"
     UNKNOWN_ERROR = "unknown_error"
+
 
 constants = Constants()

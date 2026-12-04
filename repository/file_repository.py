@@ -78,11 +78,12 @@ class FileRepository:
             ),
         )
 
-    def update_status(self, file_id: str, status: str):
+    def update_status(self, user_id: str, file_id: str, status: str):
         return self._execute(
             "update_status",
             lambda: self.collection.update_one(
                 {
+                    constants.USER_ID: user_id,
                     constants.FILE_ID: file_id,
                 },
                 {

@@ -38,6 +38,8 @@ class FileService:
         )
 
     async def create_file_service(self, user_id, thread_id, file):        
+        file_id = str(uuid4())
+        object_key = None
         file_record = None
         try: 
             documents = await self.document_service.extract_documents(file)
@@ -45,10 +47,8 @@ class FileService:
             if isinstance(documents, Exception):
                 raise documents
 
-            file_id = str(uuid4())
-
             object_key = (
-                f"users/{user_id}/thread/{thread_id}/"
+                f"users/{user_id}/threads/{thread_id}/"
                 f"{file.filename}"
             )
 
@@ -61,11 +61,15 @@ class FileService:
                 file_name=file.filename,
                 content_type=file.content_type,
                 file_size=(
-                    file.size
-                    if hasattr(file, constants.SIZE)
-                    else None
+                    file.size if hasattr(file, constants.SIZE) else None
                 ),
                 object_key=object_key
+            )
+
+            self.file_repository.update_status(
+                user_id=user_id,
+                file_id=file_id,
+                status=constants.PROCESSING,
             )
 
             self.embedding_service.index_document(
@@ -76,6 +80,14 @@ class FileService:
                 documents=documents,
             )
 
+            self.file_repository.update_status(
+                user_id=user_id,
+                file_id=file_id,
+                status=constants.INDEXED
+            )
+
+            logger.info("Document successfully indexed | file_id=%s", file_id)
+
             return CreateFileResponse(
                 file_id=file_id,
                 thread_id=file_record[constants.THREAD_ID],
@@ -84,20 +96,27 @@ class FileService:
             )
 
         except Exception:
-            logger.exception("File upload failed")
-            if file_record:
-                file_id = file_record.get(constants.FILE_ID)
+            logger.exception("File upload or processing failed | file_id=%s", file_id)
+            try:
+                self.embedding_service.delete_embeddings(file_id)
 
-                if file_id:
-                    try:
-                        self.embedding_service.delete_embeddings(file_id)
-                        self.file_repository.delete_file(
-                            user_id=user_id,
-                            file_id=file_id,
-                        )
-                    except Exception:
-                        logger.exception("File upload cleanup failed")
-                        raise
+            except Exception:
+                logger.exception("Embedding cleanup failed | file_id=%s", file_id)
+            
+            if file_record:
+                try:
+                    self.file_repository.update_status(
+                        user_id=user_id,
+                        file_id=file_id,
+                        status=constants.FAILED,
+                    )
+                except Exception:
+                    logger.exception("Failed to update document status | file_id=%s", file_id)
+            elif object_key:
+                try:
+                    self.s3_service.delete_file(object_key=object_key)
+                except Exception as e:
+                    logger.exception("S3 upload cleanup failed | object_key=%s")
             raise
     
     
@@ -142,24 +161,39 @@ class FileService:
                 constants.FILE_NOT_FOUND,
                 code=constants.FILE_NOT_FOUND,
             )
+        try:
+            self.file_repository.update_status(user_id=user_id, file_id=file_id, status=constants.DELETING)
+            self.embedding_service.delete_embeddings(file_id)
 
-        self.embedding_service.delete_embeddings(file_id)
-        result = self.file_repository.delete_file(
-            user_id=user_id,
-            file_id=file_id,
-        )
-
-        self.s3_service.delete_file(object_key=file_record[constants.OBJ_KEY])
-
-        if result.deleted_count == 0:
-            raise ResourceNotFoundError(
-                constants.FILE_NOT_FOUND,
-                code=constants.FILE_NOT_FOUND,
+            self.s3_service.delete_file(object_key=file_record[constants.OBJ_KEY])
+            
+            result = self.file_repository.delete_file(
+                user_id=user_id,
+                file_id=file_id,
             )
 
-        return {
-            constants.MSG: constants.FILE_DEL_SUC
-        }
+            if result.deleted_count == 0:
+                raise ResourceNotFoundError(
+                    constants.FILE_NOT_FOUND,
+                    code=constants.FILE_NOT_FOUND,
+                )
+            logger.info("File deleted successfully | file_id=%s", file_id)
+            return {
+                constants.MSG: constants.FILE_DEL_SUC
+            }
+
+        except Exception as e:
+            logger.exception("File deletion failed | file_id=%s", file_id)
+            try:
+                self.file_repository.update_status(
+                    user_id=user_id,
+                    file_id=file_id,
+                    status=constants.DELETION_FAILED
+                )
+            except Exception as e:
+                logger.exception("Failed to update file deletion status | file_id=%s", file_id)
+                raise
+
 
     def get_thread_files(self, user_id: str, thread_id: str):
         thread_files = self.file_repository.get_thread_files(user_id, thread_id)
@@ -177,4 +211,3 @@ class FileService:
                 ) 
                 for file_doc in thread_files
             ]
-
