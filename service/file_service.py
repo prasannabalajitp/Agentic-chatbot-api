@@ -211,3 +211,21 @@ class FileService:
                 ) 
                 for file_doc in thread_files
             ]
+
+
+    def delete_admin_file_service(self, thread_id: str, file_id: str):
+        file_record = self.file_repository.get_thread_file(
+            thread_id=thread_id,
+            file_id=file_id
+        )
+
+        if not file_record:
+            raise ResourceNotFoundError(
+                constants.FILE_NOT_FOUND,
+                code=constants.FILE_NOT_FOUND,
+            )
+
+        return self.delete_file_service(
+            user_id=file_record[constants.USER_ID],
+            file_id=file_id
+        )

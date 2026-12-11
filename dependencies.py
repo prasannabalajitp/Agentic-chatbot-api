@@ -58,7 +58,7 @@ user_service = UserService(user_repository=user_repository, conversation_reposit
 
 conversation_service = ConversationService(user_repository, conversation_repository, deep_agent, llm, title_llm, guardrail_service, title_service)
 
-admin_service = AdminService(user_repository, conversation_repository, refresh_tkn_repository)
+admin_service = AdminService(user_repository, conversation_repository, refresh_tkn_repository, file_repository)
 
 
 async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
@@ -91,3 +91,5 @@ def require_roles(*allowed_roles):
         return current_user
 
     return role_checker
+
+get_current_admin = require_roles(constants.ADM)

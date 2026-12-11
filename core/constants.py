@@ -162,9 +162,14 @@ class Constants:
     #admin_service.py
     USER = "user"
     ADM = "admin"
+    FILES = "files"
     MODIFIED = "modified"
+    HAS_FILES = "has_files"
+    TOT_SIZE = "total_size"
+    FILE_CNT = "file_count"
     INVALID_ROLE = "Invalid Role"
     USR_NOT_FOUND = "User not found."
+    TOT_FILE_SIZE = "total_file_size"
     THRD_NOT_FOUND = "Thread not found."
     USR_DEL_SUC = "User Deleted Successfully."
     USR_ROL_UPDATED = "User role updated successfully."
@@ -481,6 +486,5 @@ class Constants:
     RATE_LIMIT = "rate_limit"
     SERVICE_ERROR = "service_error"
     UNKNOWN_ERROR = "unknown_error"
-
 
 constants = Constants()

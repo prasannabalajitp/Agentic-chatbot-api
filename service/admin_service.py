@@ -4,6 +4,7 @@ from models.response_model import UserResponse, AdminUserResponse
 from repository.user_repository import UserRepository
 from repository.conversation_repository import ConversationRepository
 from repository.refresh_token_repository import RefreshTokenRepository
+from repository.file_repository import FileRepository
 
 from core.constants import constants
 from exceptions.application import ResourceNotFoundError, ValidationError
@@ -11,10 +12,11 @@ from exceptions.application import ResourceNotFoundError, ValidationError
 
 class AdminService:
 
-    def __init__(self, user_repository: UserRepository, conversation_repository: ConversationRepository, refreshtoken_repository: RefreshTokenRepository):
+    def __init__(self, user_repository: UserRepository, conversation_repository: ConversationRepository, refreshtoken_repository: RefreshTokenRepository, file_repository: FileRepository):
         self.user_repository = user_repository
         self.conversation_repository = conversation_repository
         self.refresh_tkn_repository = refreshtoken_repository
+        self.file_repository = file_repository
 
     
     def get_all_users(self):
@@ -73,9 +75,56 @@ class AdminService:
         return {
             constants.MSG: constants.USR_DEL_SUC
         }
+
+    def get_conversation_files(self, thread_id: str):
+        conversation = self.conversation_repository.get_thread(thread_id)
+        if not conversation:
+            raise ResourceNotFoundError(
+                constants.THRD_NOT_FOUND,
+                code=constants.THRD_NOT_FOUND,
+            )
+
+        files = self.file_repository.get_admin_thread_files(thread_id)
+
+        return {
+            constants.THREAD_ID: thread_id,
+            constants.FILES: [
+                {
+                    constants.FILE_ID: file[constants.FILE_ID],
+                    constants.FILE_NAME: file[constants.FILE_NAME],
+                    constants.SIZE: file[constants.SIZE],
+                    constants.FILE_STATUS: file[constants.FILE_STATUS],
+                    constants.CREATED_AT: file[constants.CREATED_AT].isoformat(),
+                }
+                for file in files
+            ],
+        }
     
     def get_all_conversations(self):
-        return self.conversation_repository.get_all_threads()
+        conversations = self.conversation_repository.get_all_threads()
+        file_summaries = self.file_repository.get_thread_file_summary()
+
+        file_summary_map = {
+            (
+                item[constants.ID][constants.USER_ID],
+                item[constants.ID][constants.THREAD_ID],
+            ): item
+            for item in file_summaries
+        }
+
+        for conversation in conversations:
+            key = (
+                conversation[constants.USER_ID],
+                conversation[constants.THREAD_ID],
+            )
+
+            summary = file_summary_map.get(key)
+
+            conversation[constants.HAS_FILES] = summary is not None
+            conversation[constants.FILE_CNT] = summary[constants.FILE_CNT] if summary else 0
+            conversation[constants.TOT_FILE_SIZE] = summary[constants.TOT_SIZE] if summary else 0
+
+        return conversations
     
     def delete_conversation(self, thread_id: str):
         if not self.conversation_repository.get_thread(thread_id):
