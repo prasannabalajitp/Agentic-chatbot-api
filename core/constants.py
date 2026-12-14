@@ -162,9 +162,14 @@ class Constants:
     #admin_service.py
     USER = "user"
     ADM = "admin"
+    FILES = "files"
     MODIFIED = "modified"
+    HAS_FILES = "has_files"
+    TOT_SIZE = "total_size"
+    FILE_CNT = "file_count"
     INVALID_ROLE = "Invalid Role"
     USR_NOT_FOUND = "User not found."
+    TOT_FILE_SIZE = "total_file_size"
     THRD_NOT_FOUND = "Thread not found."
     USR_DEL_SUC = "User Deleted Successfully."
     USR_ROL_UPDATED = "User role updated successfully."
@@ -172,11 +177,18 @@ class Constants:
     ROLE_UPDATE_ERR = "You cannot change your own role."
     
 
-    #file_service.py    
+    #file_service.py   
+    FAILED = "FAILED" 
+    INDEXED = "INDEXED"
+    DELETING = "DELETING"
+    UPLOADED = "UPLOADED"
     OBJ_KEY = "object_key"
+    PROCESSING = "PROCESSING"
     FILE_NOT_FOUND = "File not found."
+    DELETION_FAILED = "DELETION_FAILED"
     NO_FILES = "No files found for this user"
     FILE_DEL_SUC = "File Deleted Successfully."
+
 
     #file_s3_upload_service.py
     S3 = "s3"

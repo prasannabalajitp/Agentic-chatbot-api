@@ -78,11 +78,12 @@ class FileRepository:
             ),
         )
 
-    def update_status(self, file_id: str, status: str):
+    def update_status(self, user_id: str, file_id: str, status: str):
         return self._execute(
             "update_status",
             lambda: self.collection.update_one(
                 {
+                    constants.USER_ID: user_id,
                     constants.FILE_ID: file_id,
                 },
                 {
@@ -132,5 +133,58 @@ class FileRepository:
                         constants.ID: 0,
                     },
                 ).sort(constants.CREATED_AT, -1)
+            ),
+        )
+
+    def get_thread_file(self, thread_id: str, file_id: str):
+        return self._execute(
+            "get_thread_file",
+            lambda: self.collection.find_one(
+                {
+                    constants.THREAD_ID: thread_id,
+                    constants.FILE_ID: file_id,
+                },
+                {constants.ID: 0},
+            ),
+        )
+
+
+    def get_thread_file_summary(self):
+        return self._execute(
+        "get_thread_file_summary",
+        lambda: list(
+            self.collection.aggregate([
+                {
+                    "$group": {
+                        "_id": {
+                            "user_id": f"${constants.USER_ID}",
+                            "thread_id": f"${constants.THREAD_ID}",
+                        },
+                        "file_count": {"$sum": 1},
+                        "total_size": {"$sum": f"${constants.SIZE}"},
+                    }
+                }
+            ])
+        ),
+    )
+
+
+    def get_admin_thread_files(self, thread_id: str):
+        return self._execute(
+            "get_admin_thread_files",
+            lambda: list(
+                self.collection.find(
+                    {
+                        constants.THREAD_ID: thread_id,
+                    },
+                    {
+                        constants.ID: 0,
+                        constants.FILE_ID: 1,
+                        constants.FILE_NAME: 1,
+                        constants.SIZE: 1,
+                        constants.FILE_STATUS: 1,
+                        constants.CREATED_AT: 1,
+                    },
+                )
             ),
         )
